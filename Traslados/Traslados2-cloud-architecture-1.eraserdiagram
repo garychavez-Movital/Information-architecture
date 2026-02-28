@@ -1,0 +1,263 @@
+cloud-architecture-diagram
+
+// ===============================
+// Proceso de Traslados de Urgencia Movital v16 — Eraser BPMN limpio (SIN nodos FIN)
+// Alcance: URGENCIAS | Integración: Plataforma + App Flota
+// Reglas: Sobrecostos (Espera/Ampliaciones/Info incorrecta) | Cancelación (en ruta / ≥90min) | Reprogramación (<60min = 15%)
+// ===============================
+
+direction right
+
+title Proceso de Traslados de Urgencia Movital v16
+
+// ---- Leyenda (texto informativo) ----
+// G2 OfertaOK (Si / Cambios / Rechazo)
+// G3 Autorizado = Pago inicial confirmado (50%)
+// G6 Casos = Ampliación / Reprogramación / Cancelación
+// G8 Espera = Gestión de tiempo de espera
+// G10 SobrecostoOK = ¿Todos los sobrecostos pagados?
+// G11 Política cancelación = Reglas de devolución (en ruta / ≥90 min)
+// G12 Política reprogramación = Reglas de cargo 15% (ventana <60 min)
+
+// ===============================
+// Pools y Lanes (con estilo para legibilidad)
+// ===============================
+
+Cliente [color: green, colorMode: bold, styleMode: shadow, typeface: clean] {
+  Inicio solicitud [type: event, icon: play]
+  Solicita traslado [type: activity, icon: phone, label: "Solicita traslado (web / app / teléfono)"]
+  Define origen y destino [type: activity, icon: map-pin]
+  Define sintomatologia [type: activity, icon: info]
+  Define tiempo de espera [type: activity, icon: clock]
+  Define variables de dificultad [type: activity, icon: alert-triangle]
+  Abre enlace propuesta [type: activity, icon: link, label: "Abre enlace de propuesta y confirmación"]
+  Confirma veracidad [type: activity, icon: check, label: "Confirma veracidad de la información"]
+  Completa síntoma [type: activity, icon: activity, label: "Completa datos de sintomatología"]
+  Completa datos paciente [type: activity, icon: user, label: "Completa datos del paciente"]
+  Acepta advertencia recargos [type: activity, icon: alert-triangle]
+  Acepta propuesta [type: activity, icon: file-text, label: "Revisa y acepta propuesta + T&C"]
+  PagoInicial50 [type: activity, icon: credit-card, label: "Realiza pago inicial 50%"]
+  Confirma recibo/ETA [type: activity, icon: bell, label: "Confirma recibo de comprobante y ETA"]
+  Solicita ampliacion [type: activity, icon: message-circle, label: "Solicita ampliación o reporta incidente menor"]
+  PagoSaldoDestino50 [type: activity, icon: credit-card, label: "Paga saldo 50% en destino"]
+  Paga sobrecostos [type: activity, icon: credit-card]
+  FacturaSaldo50 [type: activity, icon: credit-card, label: "Recibe factura y paga saldo 50%"]
+  Satisfacción [type: activity, icon: smile, label: "Responde encuesta de satisfacción"]
+}
+
+Plataforma [color: lightblue, colorMode: bold, styleMode: shadow, typeface: clean] {
+  Recibe solicitud [type: activity, icon: inbox, label: "Recibe solicitud y crea ticket"]
+  Credencial teléfono [type: activity, icon: key, label: "Genera credencial con teléfono"]
+  Credenciales OK [type: activity, icon: key, label: "Genera credenciales y confirmación"]
+  Elabora propuesta [type: activity, icon: file-text, label: "Elabora propuesta y cotización"]
+  Enlace propuesta [type: activity, icon: link, label: "Genera enlace de propuesta y confirmación"]
+  Valida pago [type: activity, icon: dollar-sign, label: "Valida condiciones de pago"]
+  EmiteFacturaParcial50 [type: activity, icon: file-check, label: "Emite factura parcial 50%"]
+  G3 Autorizado [type: gateway]
+  Planifica logística [type: activity, icon: truck, label: "Planifica logística y rutas"]
+  Asigna unidad [type: activity, icon: truck, label: "Asigna unidad según GPS"]
+  Registra salida [type: activity, icon: clock, label: "Registro de salida y hora"]
+  Notifica ETA [type: activity, icon: send, label: "Notifica ETA y comprobante"]
+  OS a aliado [type: activity, icon: file-text, label: "Emite orden de servicio a aliado"]
+  Sync cierre [type: activity, icon: upload, label: "Recibe sincronización de cierre"]
+  Informe final [type: activity, icon: file, label: "Genera informe final"]
+  Emite factura total [type: activity, icon: file-text, label: "Emite factura total al paciente"]
+}
+
+Comercial [color: blue, colorMode: bold, styleMode: shadow, typeface: clean] {
+  G2 OfertaOK [type: gateway]
+  Negocia/recotiza [type: activity, icon: repeat]
+  Rechazo motivo [type: activity, icon: edit, label: "Registra motivo de rechazo"]
+  Cierre rechazo [type: event, icon: x-circle]
+}
+
+Finanzas [color: teal, colorMode: bold, styleMode: shadow, typeface: clean] {
+  Registra saldo destino [type: activity, icon: file-check]
+  // Submódulo Sobrecostos
+  Sobrecostos { 
+    SC_espera [type: activity, icon: bar-chart, label: "Acumula sobrecosto por espera"]
+    SC_ampliacion [type: activity, icon: bar-chart, label: "Acumula sobrecosto por ampliación"]
+    SC_info [type: activity, icon: bar-chart, label: "Acumula sobrecosto por info incorrecta"]
+    SC_total [type: activity, icon: bar-chart, label: "Calcula sobrecosto total"]
+  }
+  Emite cobro SC [type: activity, icon: file-text, label: "Emite cobro de sobrecostos"]
+  Recibe pago SC [type: activity, icon: file-check, label: "Recibe pago de sobrecostos"]
+  G10 SobrecostoOK [type: gateway]
+  Cargo repro 15 [type: activity, icon: file-text, label: "Emite cargo reprogramación 15%"]
+  Pago repro 15 [type: activity, icon: file-check, label: "Recibe pago reprogramación 15%"]
+  RetieneAdelanto50 [type: activity, icon: dollar-sign, label: "Retiene adelanto 50%"]
+  NC_adelanto [type: activity, icon: file-minus, label: "Emite nota de crédito por adelanto"]
+  DevuelveAdelanto50 [type: activity, icon: credit-card, label: "Devuelve adelanto 50%"]
+  Conciliación [type: activity, icon: bar-chart, label: "Conciliación por servicio"]
+  Liquida20Aliado [type: activity, icon: dollar-sign, label: "Liquida 20% restante a aliado"]
+  Liquida7030Aliado [type: activity, icon: dollar-sign, label: "Liquida 70/30 a aliado"]
+}
+
+Operaciones [color: red, colorMode: bold, styleMode: shadow, typeface: clean] {
+  Seguimiento ruta [type: activity, icon: radio, label: "Seguimiento en ruta y checkpoints"]
+  Entrega paciente [type: activity, icon: check-square, label: "Entrega paciente y firma receptor"]
+  Evalúa info origen [type: activity, icon: info, label: "Evalúa información declarada en origen"]
+  Registra atenciones [type: activity, icon: file-plus, label: "Registra atenciones e incidentes"]
+  // Submódulo Casos (ampliación/repro/cancelación)
+  Casos {
+    G6 Casos [type: gateway]
+    Detecta repro/cancela [type: event, icon: alert-triangle, label: "Detecta reprogramación o cancelación"]
+    G12 Política reprogramación [type: gateway]
+    G11 Política cancelación [type: gateway]
+    Cierra retorno [type: activity, icon: check-circle, label: "Cierra operativo y checklist de retorno"]
+  }
+}
+
+App Flota [color: orange, colorMode: bold, styleMode: shadow, typeface: clean] {
+  Recibe asignación [type: activity, icon: bell, label: "Recibe asignación y detalles"]
+  En ruta [type: activity, icon: navigation, label: "Marca estado: En ruta"]
+  Tolerancia origen [type: event, icon: clock, label: "Tolerancia llegada 15 min"]
+  Llega origen [type: activity, icon: log-in, label: "Marca estado: Llegó al origen"]
+  En ruta destino [type: activity, icon: navigation, label: "Marca estado: En ruta al destino"]
+  Llega destino [type: activity, icon: log-in, label: "Marca estado: Llegó al destino"]
+  Deja paciente [type: activity, icon: check-square, label: "Marca estado: Deja al paciente"]
+  Inicia espera [type: activity, icon: clock, label: "Inicia tiempo de espera"]
+  Espera umbral [type: event, icon: clock, label: "Umbral de espera alcanzado"]
+  Registra espera [type: activity, icon: clock, label: "Registra tiempo de espera"]
+  Finaliza servicio [type: activity, icon: check, label: "Marca estado: Finaliza servicio"]
+  Cierre y sync [type: activity, icon: lock, label: "Cierre de servicio y sincroniza"]
+  G8 Espera [type: gateway]
+}
+
+Aliado Externo [color: slate, colorMode: bold, styleMode: shadow, typeface: clean] {
+  Recibe OS [type: activity, icon: inbox, label: "Recibe orden de servicio"]
+  Confirma disp [type: activity, icon: check, label: "Confirma disponibilidad"]
+  Factura a Movital [type: activity, icon: file-text, label: "Emite factura a Movital"]
+  Reporta cierre [type: activity, icon: upload, label: "Reporta cierre del servicio"]
+}
+
+// ===============================
+// Flujos principales (todo conectado, sin END)
+// ===============================
+
+// Entrada, datos y ticket
+Inicio solicitud > Solicita traslado
+Solicita traslado > Define origen y destino
+Define origen y destino > Define sintomatologia
+Define sintomatologia > Define tiempo de espera
+Define tiempo de espera > Define variables de dificultad
+Define variables de dificultad > Recibe solicitud
+Recibe solicitud > Credencial teléfono
+Credencial teléfono > Credenciales OK
+
+// Propuesta con enlace de confirmación
+Credenciales OK > Elabora propuesta
+Elabora propuesta > Enlace propuesta
+Enlace propuesta > Abre enlace propuesta
+Abre enlace propuesta > Confirma veracidad
+Confirma veracidad > Completa síntoma
+Completa síntoma > Completa datos paciente
+Completa datos paciente > Acepta advertencia recargos
+Acepta advertencia recargos > Acepta propuesta
+Acepta propuesta > G2 OfertaOK
+
+// G2 OfertaOK
+G2 OfertaOK > Valida pago : Si
+G2 OfertaOK > Negocia/recotiza : Cambios
+G2 OfertaOK > Rechazo motivo : Rechazo
+Negocia/recotiza > Enlace propuesta : Actualiza info en enlace
+Rechazo motivo > Cierre rechazo
+
+// Pago 50% y gate G3
+Valida pago > EmiteFacturaParcial50
+EmiteFacturaParcial50 > PagoInicial50
+PagoInicial50 > G3 Autorizado
+
+// Programación operativa
+G3 Autorizado > Planifica logística
+Planifica logística > Asigna unidad
+Asigna unidad > Registra salida
+Asigna unidad > Recibe asignación : Unidad Movital
+Asigna unidad > OS a aliado : Aliado Externo
+OS a aliado > Recibe OS
+Registra salida > Notifica ETA
+Notifica ETA > Confirma recibo/ETA
+
+// App Flota: estados y validaciones
+Recibe asignación > En ruta
+En ruta > Tolerancia origen
+Tolerancia origen > Registra atenciones
+En ruta > Llega origen
+Llega origen > Evalúa info origen
+Evalúa info origen > En ruta destino : Info correcta
+Evalúa info origen > SC_info : Info no correcta
+SC_info > En ruta destino
+En ruta destino > Llega destino
+Llega destino > Deja paciente
+
+// Ampliaciones durante la ejecución
+Solicita ampliacion > SC_ampliacion
+Solicita ampliacion > Seguimiento ruta
+
+// Espera y pago en destino
+Deja paciente > PagoSaldoDestino50
+PagoSaldoDestino50 > Registra saldo destino
+Deja paciente > Inicia espera
+Inicia espera > G8 Espera
+G8 Espera > Registra espera : En ventana
+G8 Espera > Espera umbral : Umbral alcanzado
+Espera umbral > SC_espera
+
+// Cálculo y cobro de sobrecostos
+Registra saldo destino > SC_total
+SC_espera > SC_total
+SC_ampliacion > SC_total
+SC_info > SC_total
+SC_total > G10 SobrecostoOK
+G10 SobrecostoOK > Finaliza servicio : Sin sobrecostos
+G10 SobrecostoOK > Emite cobro SC : Con sobrecostos
+Emite cobro SC > Paga sobrecostos
+Paga sobrecostos > Recibe pago SC
+Recibe pago SC > Finaliza servicio
+
+// Cierre en app y sincronización
+Finaliza servicio > Cierre y sync
+Cierre y sync > Sync cierre
+
+// Operaciones + políticas (repro/cancel)
+Registra salida > Seguimiento ruta
+Llega destino > Entrega paciente
+Entrega paciente > Registra atenciones
+Registra atenciones > G6 Casos
+G6 Casos > Solicita ampliacion : Ampliación
+G6 Casos > Detecta repro/cancela : Reprogramación o Cancelación
+
+// Reprogramación (G12) — color para destacar camino
+Detecta repro/cancela > G12 Política reprogramación [color: orange] : Reprogramación
+G12 Política reprogramación > Planifica logística [color: orange] : Antes de llegada y con ≥60 min
+G12 Política reprogramación > Cargo repro 15 [color: orange] : Menos de 60 min
+Cargo repro 15 > Pago repro 15
+Pago repro 15 > Elabora propuesta : Nueva fecha y condiciones
+Elabora propuesta > Enlace propuesta
+Enlace propuesta > Abre enlace propuesta
+Abre enlace propuesta > Confirma veracidad
+Confirma veracidad > Acepta propuesta
+Acepta propuesta > G2 OfertaOK
+
+// Cancelación (G11) — color para destacar camino
+Detecta repro/cancela > G11 Política cancelación [color: red] : Cancelación
+G11 Política cancelación > RetieneAdelanto50 [color: red] : Ambulancia en ruta
+RetieneAdelanto50 > Cierra retorno
+G11 Política cancelación > NC_adelanto [color: red] : ≥90 min de anticipación
+NC_adelanto > DevuelveAdelanto50
+DevuelveAdelanto50 > Cierra retorno
+
+// Rama Aliado Externo
+Recibe OS > Confirma disp
+Confirma disp > Factura a Movital
+Confirma disp > Reporta cierre
+Reporta cierre > Sync cierre
+
+// Informe y cobro final
+Sync cierre > Informe final
+Informe final > Emite factura total
+Emite factura total > FacturaSaldo50
+FacturaSaldo50 > Conciliación
+Conciliación > Liquida20Aliado : Saldo efectivo pagado al aliado
+Conciliación > Liquida7030Aliado : Saldo online pagado a plataforma
+Conciliación > Satisfacción : Conforme
